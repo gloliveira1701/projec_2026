@@ -1,0 +1,1661 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MERCADO DE FRALDAS DESCARTÁVEIS</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f7f9fc; /* Very light gray background */
+        }
+        /* Minimalist style for executive cards/sections */
+        .kpi-card {
+            box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.1), 0 1px 2px 0 rgba(0, 0, 0, 0.06);
+            transition: all 0.3s ease;
+            border-left: 5px solid transparent;
+            /* Resetando estilos do botão para parecer um card */
+            appearance: none;
+            border: none;
+            text-align: inherit;
+        }
+        .kpi-card:hover {
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+        }
+        /* Simplified timeline styles (from previous version) */
+        .clean-timeline-item {
+            position: relative;
+            padding-left: 1.5rem;
+            margin-bottom: 1.5rem;
+        }
+        .clean-timeline-item::before {
+            content: '';
+            position: absolute;
+            left: 0;
+            top: 5px;
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background-color: #3b82f6;
+            z-index: 10;
+        }
+        .chart-container {
+            position: relative;
+            height: 250px;
+            width: 100%;
+        }
+        .chart-container-lg {
+            position: relative;
+            height: 350px;
+            width: 100%;
+        }
+        /* Styling for the SVG map (Seção 5) */
+        #brazil-map path {
+            transition: fill 0.3s ease;
+            stroke: #ffffff;
+            stroke-width: 0.5;
+            cursor: pointer;
+        }
+        /* Cores de destaque (baseadas na nova contagem de ativos/clientes) */
+        .regiao-sudeste { fill: #ef4444; } /* Vermelho */
+        .regiao-sul { fill: #10b981; } /* Verde */
+        .regiao-centro-oeste { fill: #f59e0b; } /* Amarelo */
+        .regiao-nordeste { fill: #3b82f6; } /* Azul */
+        .regiao-norte { fill: #a1a1aa; } /* Cinza - Foco menor */
+        #brazil-map path:hover {
+            opacity: 0.8;
+        }
+        /* Input Table Styling */
+        .projection-input {
+            width: 100%;
+            padding: 0.5rem 0.75rem; /* Aumentado padding para maior área de toque */
+            text-align: right;
+            border: 1px solid #d1d5db;
+            border-radius: 0.25rem;
+            font-size: 0.95rem; /* Fonte ligeiramente maior */
+            transition: border-color 0.15s ease-in-out, box-shadow 0.15s ease-in-out;
+        }
+        .projection-input:focus {
+            border-color: #3b82f6;
+            box-shadow: 0 0 0 1px #3b82f6;
+            outline: none;
+        }
+        .product-name-input {
+            width: 100%;
+            border: 1px solid #d1d5db;
+            padding: 2px 4px;
+            font-size: 0.875rem;
+            font-weight: 600;
+            border-radius: 4px;
+        }
+        .delete-btn {
+            background: none;
+            border: none;
+            cursor: pointer;
+            padding: 0;
+            margin: 0;
+            color: #ef4444; /* Red */
+        }
+        /* AUMENTANDO A LARGURA DAS COLUNAS DA TABELA DE PROJEÇÃO */
+        .projection-table-header th, .projection-table-data td {
+            min-width: 100px; /* Largura mínima aumentada */
+            padding: 0.5rem;
+        }
+        .projection-table-name {
+            min-width: 250px; /* Garante mais espaço para nome e preço fixo */
+        }
+        .client-section {
+            border: 1px solid #e5e7eb;
+            padding: 1.5rem;
+            border-radius: 0.5rem;
+            margin-top: 1.5rem;
+        }
+        .client-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 2px solid; /* Cor definida por status */
+            padding-bottom: 0.5rem;
+            margin-bottom: 1rem;
+        }
+        .client-status-ativa {
+            border-bottom-color: #10b981; /* Verde */
+        }
+        .client-status-prospecção {
+            border-bottom-color: #3b82f6; /* Azul */
+        }
+        /* Estilo para a nova coluna TOTAL FIXA (Kg) */
+        .total-col-kg {
+            min-width: 120px;
+            text-align: right;
+            font-weight: 700;
+            background-color: #e3f0ff !important; /* Azul claro para Volume (Kg) */
+            border-left: 1px solid #000;
+            padding: 0.5rem 1rem;
+        }
+        /* Estilo para a nova coluna TOTAL FIXA (R$) */
+        .total-col-revenue {
+            min-width: 150px;
+            text-align: right;
+            font-weight: 700;
+            background-color: #d8f5e3 !important; /* Verde claro para Faturamento (R$) */
+            border-left: 1px solid #000;
+            padding: 0.5rem 1rem;
+        }
+        /* Estilo do Modal de Seleção de Produtos */
+        .selection-modal {
+            background-color: #ffffff;
+            border-radius: 8px;
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.2);
+        }
+        .product-option {
+            padding: 10px;
+            border-bottom: 1px solid #eee;
+            cursor: pointer;
+            transition: background-color 0.1s;
+            font-weight: 500;
+            color: #1f2937;
+        }
+        .product-option:hover {
+            background-color: #f3f4f6;
+        }
+        .product-status-ativa {
+            background-color: #dcfce7; /* Green 100 */
+        }
+        .product-status-prospecção {
+            background-color: #dbeafe; /* Blue 100 */
+        }
+    </style>
+</head>
+<body>
+    <div id="floating-actions-container" class="fixed bottom-5 right-5 z-[100] flex flex-col items-end gap-3">
+        <!-- Botão Salvar -->
+        <button onclick="updateAndSaveAllData()" class="flex items-center justify-center gap-2 bg-amber-500 hover:bg-amber-600 text-white font-bold py-3 px-5 rounded-full shadow-lg transition-all duration-200 ease-in-out">
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-7h-3m-1 4l-3 3m0 0l-3-3m3 3V4" />
+            </svg>
+            <span>Salvar Dados</span>
+        </button>
+
+        <!-- Botão Exportar -->
+        <button onclick="exportData()" class="flex items-center justify-center gap-2 bg-purple-600 hover:bg-purple-700 text-white font-bold py-3 px-5 rounded-full shadow-lg transition-all duration-200 ease-in-out">
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+            </svg>
+            <span>Exportar Dados</span>
+        </button>
+
+        <!-- Botão Importar -->
+        <label for="import-file" class="cursor-pointer flex items-center justify-center gap-2 bg-yellow-600 hover:bg-yellow-700 text-white font-bold py-3 px-5 rounded-full shadow-lg transition-all duration-200 ease-in-out">
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+            </svg>
+            <span>Importar Dados</span>
+        </label>
+    </div>
+    <input type="file" id="import-file" accept=".json" class="hidden" onchange="importData(event)">
+
+    <div id="asset-modal" class="fixed inset-0 bg-gray-900 bg-opacity-75 hidden flex items-center justify-center p-4 z-50" onclick="document.getElementById('asset-modal').classList.add('hidden')">
+        <div class="bg-white rounded-lg shadow-xl w-full max-w-2xl p-6 relative" onclick="event.stopPropagation()">
+            <h3 id="modal-title" class="text-2xl font-bold text-gray-800 mb-4 border-b pb-2">Detalhes dos Ativos</h3>
+            <div id="modal-content" class="max-h-[70vh] overflow-y-auto">
+                </div>
+            <button onclick="document.getElementById('asset-modal').classList.add('hidden')" class="absolute top-3 right-3 text-gray-400 hover:text-gray-800 transition">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                </svg>
+            </button>
+        </div>
+    </div>
+    <div id="product-selection-modal" class="fixed inset-0 bg-gray-900 bg-opacity-75 hidden flex items-center justify-center p-4 z-50" onclick="document.getElementById('product-selection-modal').classList.add('hidden')">
+        <div class="selection-modal w-full max-w-md p-6 relative" onclick="event.stopPropagation()">
+            <h3 class="text-xl font-bold text-gray-800 mb-4 border-b pb-2">Selecionar Produto para o Cliente</h3>
+            <div id="product-options-container" class="max-h-60 overflow-y-auto">
+                </div>
+            <button onclick="document.getElementById('product-selection-modal').classList.add('hidden')" class="absolute top-3 right-3 text-gray-400 hover:text-gray-800 transition">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                </svg>
+            </button>
+        </div>
+    </div>
+    <div id="client-status-modal" class="fixed inset-0 bg-gray-900 bg-opacity-75 hidden flex items-center justify-center p-4 z-50" onclick="document.getElementById('client-status-modal').classList.add('hidden')">
+        <div class="selection-modal w-full max-w-xs p-6 relative" onclick="event.stopPropagation()">
+            <h3 class="text-xl font-bold text-gray-800 mb-4 border-b pb-2">Status do Novo Cliente</h3>
+            <div class="space-y-4">
+                <button
+                    class="w-full bg-green-500 hover:bg-green-600 text-white font-bold py-2 rounded-lg transition"
+                    onclick="finalizeAddClient('ativa')">
+                    Cliente Ativo (Vendas Realizadas)
+                </button>
+                <button
+                    class="w-full bg-blue-500 hover:bg-blue-600 text-white font-bold py-2 rounded-lg transition"
+                    onclick="finalizeAddClient('prospecção')">
+                    Prospecção
+                </button>
+            </div>
+            <button onclick="document.getElementById('client-status-modal').classList.add('hidden')" class="absolute top-3 right-3 text-gray-400 hover:text-gray-800 transition">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                </svg>
+            </button>
+        </div>
+    </div>
+    <div id="product-status-modal" class="fixed inset-0 bg-gray-900 bg-opacity-75 hidden flex items-center justify-center p-4 z-50" onclick="document.getElementById('product-status-modal').classList.add('hidden')">
+        <div class="selection-modal w-full max-w-xs p-6 relative" onclick="event.stopPropagation()">
+            <h3 class="text-xl font-bold text-gray-800 mb-4 border-b pb-2">Status do Novo Produto</h3>
+            <div class="space-y-4">
+                <button
+                    class="w-full bg-green-500 hover:bg-green-600 text-white font-bold py-2 rounded-lg transition"
+                    onclick="finalizeAddProduct('ativa')">
+                    Produto Ativo
+                </button>
+                <button
+                    class="w-full bg-blue-500 hover:bg-blue-600 text-white font-bold py-2 rounded-lg transition"
+                    onclick="finalizeAddProduct('prospecção')">
+                    Prospecção
+                </button>
+            </div>
+            <button onclick="document.getElementById('product-status-modal').classList.add('hidden')" class="absolute top-3 right-3 text-gray-400 hover:text-gray-800 transition">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                </svg>
+            </button>
+        </div>
+    </div>
+    <header class="bg-blue-700 text-white shadow-lg p-6 md:p-12">
+        <div class="max-w-7xl mx-auto">
+            <h1 class="text-4xl md:text-5xl font-extrabold text-center tracking-tight">
+                MERCADO DE FRALDAS DESCARTÁVEIS
+            </h1>
+            <p class="mt-2 text-center text-blue-200 text-xl font-medium">Histórico de Inovação e Estratégia de Produção Regional</p>
+        </div>
+    </header>
+    <main class="max-w-7xl mx-auto p-4 md:p-12">
+        <section id="historico" class="mb-8 bg-white p-6 md:p-10 rounded-xl shadow-md">
+            <h2 class="text-3xl font-extrabold text-gray-800 mb-8 border-b-2 border-gray-200 pb-3">1. Evolução e Inovação do Produto (Global)</h2>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-x-12">
+                <div class="md:col-span-1 border-l-2 border-gray-300 pl-6 space-y-4">
+                    <div class="clean-timeline-item">
+                        <p class="text-xs font-semibold uppercase text-gray-500">Pré-1940</p>
+                        <h3 class="text-lg font-bold text-gray-900">Pano: Alto Custo Operacional</h3>
+                    </div>
+                    <div class="clean-timeline-item">
+                        <p class="text-xs font-semibold uppercase text-gray-500">1940s</p>
+                        <h3 class="text-lg font-bold text-gray-900">Descartável: TNT e Impermeabilidade</h3>
+                    </div>
+                    <div class="clean-timeline-item">
+                        <p class="text-xs font-semibold uppercase text-gray-500">1961</p>
+                        <h3 class="text-lg font-bold text-gray-900">Pampers: Consumo em Massa</h3>
+                    </div>
+                    <div class="clean-timeline-item">
+                        <p class="text-xs font-semibold uppercase text-gray-500">Anos 70/80</p>
+                        <h3 class="text-lg font-bold text-gray-900">Revolução: Gel Superabsorvente (1982)</h3>
+                    </div>
+                </div>
+                <div class="md:col-span-2 bg-gray-50 p-6 rounded-xl shadow-inner border-l-4 border-blue-500 mt-6 md:mt-0">
+                    <h4 class="text-xl font-bold text-blue-800 mb-4">Síntese Estratégica: O Salto Tecnológico</h4>
+                    <ul class="list-disc ml-5 text-gray-700 space-y-3">
+                        <li>A <strong>inovação (Gel Superabsorvente)</strong> transformou o produto de conveniência para necessidade, definindo o padrão do mercado atual.</li>
+                        <li>O principal ponto de virada foi a redução de volume e aumento de eficácia.</li>
+                        <li>O mercado brasileiro, embora moderno, exige uma <strong>estratégia regionalizada</strong> para logística e preço, devido às disparidades geográficas.</li>
+                    </ul>
+                </div>
+            </div>
+        </section>
+        <section id="detalhes-historico" class="mb-20 bg-white p-6 md:p-10 rounded-xl shadow-md border-t-4 border-gray-300">
+            <h2 class="text-2xl font-extrabold text-gray-800 mb-6">1.1. Detalhes Históricos da Evolução da Fralda</h2>
+            <div class="border rounded-lg overflow-hidden">
+                <button
+                    class="w-full text-left p-4 bg-gray-100 hover:bg-gray-200 font-semibold text-gray-700 flex justify-between items-center transition duration-150"
+                    onclick="toggleAccordion('historical-details', 'accordion-icon-1')">
+                    Linha do Tempo Detalhada (Expansível)
+                    <span id="accordion-icon-1" class="transition-transform duration-300 transform">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+                        </svg>
+                    </span>
+                </button>
+                <div id="historical-details" class="p-4 text-gray-600 hidden">
+                    <div class="space-y-4">
+                        <p><strong>Fraldas de Pano:</strong> O uso de fraldas de tecido, herdado dos métodos tradicionais, dominou o cenário até meados do século XX. Nos Estados Unidos, o uso generalizado destas fraldas persistiu até a Segunda Guerra Mundial, motivado pela ausência de alternativas práticas e acessíveis.</p>
+                        <p><strong>Necessidade da Fralda Moderna:</strong> A demanda por uma solução mais higiênica e de conveniência surgiu com a entrada maciça das mulheres no mercado de trabalho a partir dos anos 40, pressionando por produtos que reduzissem o tempo dedicado à lavagem e esterilização de fraldas.</p>
+                        <p><strong>Introdução da Fralda Descartável (TNT):</strong> A primeira fralda descartável de uso prático, utilizando o <strong>TNT (Tecido Não Tecido)</strong> para a parte interna absorvente, foi inventada por George M. Schroder em 1947. No entanto, sua popularização só se consolidou com o lançamento da Pampers em 1961.</p>
+                        <p><strong>Revolução do Gel Superabsorvente:</strong> O grande salto tecnológico ocorreu em <strong>1982</strong>, com a introdução do Poliacrilato de Sódio (SAP, o gel superabsorvente) no núcleo da fralda. Isso permitiu que as fraldas se tornassem muito mais finas, leves e capazes de reter grandes volumes de líquido sem vazamento, redefinindo o padrão de mercado globalmente.</p>
+                        <h4 class="text-lg font-bold text-gray-800 pt-4">Composição Média de uma Fralda (Química e Física)</h4>
+                        <ul class="list-disc ml-6 space-y-1">
+                            <li class="text-green-700">Polpa de Celulose: <strong>43%</strong> (Material Físico/Estrutural)</li>
+                            <li class="text-blue-700">Polímero Superabsorvente (PSA): <strong>24%</strong> (Gel Químico)</li>
+                            <li class="text-red-700">Polietileno (PE): <strong>13%</strong> (Barreira Plástica Externa)</li>
+                            <li class="text-yellow-700">Poli/Propileno (PP): <strong>10%</strong> (Camada Interna e Elásticos)</li>
+                            <li class="text-indigo-700">Adesivo Sensível à Pressão: <strong>10%</strong> (Fixação das fitas)</li>
+                            <li class="text-gray-700">Fitas Elásticas e Adesivas: <strong>7%</strong> (Componentes de Ajuste)</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </section>
+        <section id="producao" class="mt-16 bg-white p-6 md:p-10 rounded-xl shadow-md">
+            <h2 class="text-3xl font-extrabold text-gray-800 mb-10 border-b-2 border-gray-200 pb-3">2. Estratégia Regional e Índices de Mercado</h2>
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-6 mb-12">
+                <div class="kpi-card bg-white rounded-lg p-5 text-center border-l-4 border-red-500">
+                    <h3 class="text-lg font-bold text-red-700">Sudeste (Inovação)</h3>
+                    <p class="text-4xl font-extrabold text-gray-900 mt-2">35%</p>
+                    <p class="text-sm text-gray-500">Participação de Mercado (Estimada)</p>
+                </div>
+                <div class="kpi-card bg-white rounded-lg p-5 text-center border-l-4 border-green-500">
+                    <h3 class="text-lg font-bold text-green-700">Sul (Tecnologia)</h3>
+                    <p class="text-4xl font-extrabold text-gray-900 mt-2">20%</p>
+                    <p class="text-sm text-gray-500">Custo Logístico Relativo (Estimado)</p>
+                </div>
+                <div class="kpi-card bg-white rounded-lg p-5 text-center border-l-4 border-yellow-600">
+                    <h3 class="text-lg font-bold text-yellow-700">Centro-Oeste (Expansão)</h3>
+                    <p class="text-4xl font-extrabold text-gray-900 mt-2">+9%</p>
+                    <p class="text-sm text-gray-500">Crescimento Anual (Estimado)</p>
+                </div>
+                <div class="kpi-card bg-white rounded-lg p-5 text-center border-l-4 border-blue-500">
+                    <h3 class="text-lg font-bold text-blue-700">Nordeste (Preço)</h3>
+                    <p class="text-4xl font-extrabold text-gray-900 mt-2">80%</p>
+                    <p class="text-sm text-gray-500">Custo Logístico Relativo (Estimado)</p>
+                </div>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                <div class="bg-gray-50 p-6 rounded-xl shadow-inner">
+                    <h4 class="text-xl font-bold text-gray-800 mb-4 text-center">Participação de Mercado Regional (Estimada)</h4>
+                    <div class="chart-container">
+                        <canvas id="marketShareChart"></canvas>
+                    </div>
+                </div>
+                <div class="bg-gray-50 p-6 rounded-xl shadow-inner">
+                    <h4 class="text-xl font-bold text-gray-800 mb-4 text-center">Crescimento Anual (Estimado)</h4>
+                    <div class="chart-container">
+                        <canvas id="growthChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </section>
+        <section id="consumo" class="mt-16 bg-white p-6 md:p-10 rounded-xl shadow-md">
+            <h2 class="text-3xl font-extrabold text-gray-800 mb-10 border-b-2 border-gray-200 pb-3">3. Análise de Consumo por Perfil (Regional)</h2>
+            <div class="bg-gray-50 p-6 rounded-xl shadow-inner">
+                <h4 class="text-xl font-bold text-gray-800 mb-4 text-center">Distribuição de Consumo por Perfil (Percentual Regional)</h4>
+                <div class="chart-container-lg">
+                    <canvas id="profileConsumptionChart"></canvas>
+                </div>
+            </div>
+            <p class="mt-4 text-sm text-gray-600 text-center">Nota: A fralda Infantil domina o mercado em todas as regiões. O Sudeste e o Sul demonstram maior maturidade nos segmentos Geriátrico e Pet.</p>
+        </section>
+        <section id="evolucao-mercado" class="mt-16 bg-white p-6 md:p-10 rounded-xl shadow-2xl border-t-8 border-orange-500">
+            <h2 class="text-3xl font-extrabold text-gray-800 mb-10 border-b-2 border-gray-200 pb-3">3.1. Motores de Crescimento (Projeção 2035)</h2>
+            <div class="border rounded-lg overflow-hidden">
+                <button
+                    class="w-full text-left p-4 bg-orange-100 hover:bg-orange-200 font-semibold text-orange-800 flex justify-between items-center transition duration-150"
+                    onclick="toggleAccordion('projection-details', 'projection-icon')">
+                    Motores de Crescimento até 2035
+                    <span id="projection-icon" class="transition-transform duration-300 transform">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+                        </svg>
+                    </span>
+                </button>
+                <div id="projection-details" class="p-4 text-gray-600 hidden">
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                        <div class="p-4 rounded-lg bg-white shadow">
+                            <h4 class="text-xl font-bold text-orange-700 mb-2 border-b pb-1">Indicadores-Chave (Projeção)</h4>
+                            <ul class="list-disc ml-5 space-y-2 text-gray-700">
+                                <li>Crescimento Constante (CAGR 2035): <strong>> 5.5%</strong></li>
+                                <li>Consumo Infantil (Equilíbrio): <strong>~ 38%</strong> do volume total</li>
+                                <li>Aumento no Consumo Geriátrico e Pet Care: <strong>(+) 102%</strong> (Projeção de maior crescimento em volume)</li>
+                            </ul>
+                        </div>
+                        <div class="p-4 rounded-lg bg-white shadow">
+                            <h4 class="text-xl font-bold text-orange-700 mb-2 border-b pb-1">Motivações Demográficas</h4>
+                            <ul class="list-disc ml-5 space-y-2 text-gray-700">
+                                <li><strong>Envelhecimento da População:</strong> Aumento da Expectativa de Vida gera maior demanda por fraldas para adultos (Geriátricas).</li>
+                                <li><strong>Inclusão Social:</strong> Adoção de Marcas Populares e acesso de classes de menor renda impulsionam o volume total.</li>
+                                <li><strong>Estabilidade:</strong> Redução na Disparidade Regional e na Taxa de Natalidade ajudam a estabilizar o mercado.</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+        <section id="hotmelt-sc" class="mt-16 bg-white p-6 md:p-10 rounded-xl shadow-2xl border-t-8 border-teal-500">
+            <h2 class="text-3xl font-extrabold text-gray-800 mb-10 border-b-2 border-gray-200 pb-3">3.2. Consumo do Hotmelt Brasil/Santa Catarina</h2>
+            <div class="border rounded-lg overflow-hidden">
+                <button
+                    class="w-full text-left p-4 bg-teal-100 hover:bg-teal-200 font-semibold text-teal-800 flex justify-between items-center transition duration-150"
+                    onclick="toggleAccordion('hotmelt-details', 'hotmelt-icon')">
+                    Volume de Produção e Consumo de Adesivos
+                    <span id="hotmelt-icon" class="transition-transform duration-300 transform">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+                        </svg>
+                    </span>
+                </button>
+                <div id="hotmelt-details" class="p-4 text-gray-600 hidden">
+                    <p class="mb-6 italic">Dados focados na produção nacional e na relevância do mercado de Santa Catarina para o consumo de adesivos Hotmelt.</p>
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                        <div class="p-5 bg-white rounded-lg border-l-4 border-blue-600 shadow">
+                            <h4 class="text-lg font-bold text-blue-700">Produção de Fraldas (Brasil)</h4>
+                            <p class="text-3xl font-extrabold text-gray-900 mt-1">11 Bilhões</p>
+                            <p class="text-sm text-gray-500 mt-1">Unidades/Ano (Estimativa Nacional)</p>
+                        </div>
+                        <div class="p-5 bg-white rounded-lg border-l-4 border-blue-600 shadow">
+                            <h4 class="text-lg font-bold text-blue-700">Consumo de Hotmelt (Brasil)</h4>
+                            <p class="text-3xl font-extrabold text-gray-900 mt-1">22.000 Ton/Ano</p>
+                            <p class="text-sm text-gray-500 mt-1">Volume total de adesivo (média).</p>
+                        </div>
+                        <div class="p-5 bg-white rounded-lg border-l-4 border-blue-600 shadow">
+                            <h4 class="text-lg font-bold text-blue-700">Potencial de Consumo de Hotmelt (SC)</h4>
+                            <p class="text-3xl font-extrabold text-gray-900 mt-1">156 Ton/Mês</p>
+                            <p class="text-sm text-gray-500 mt-1">Estimativa regional de consumo industrial.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+        <section id="clientes" class="mt-16 bg-white p-6 md:p-10 rounded-xl shadow-md">
+            <h2 class="text-3xl font-extrabold text-gray-800 mb-10 border-b-2 border-gray-200 pb-3">4. Ativos/Clientes na Base (Análise Regional)</h2>
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-6 mb-12">
+                <button class="kpi-card bg-white rounded-lg p-5 text-center border-l-4 border-red-500 w-full cursor-pointer hover:bg-gray-50 transition duration-150" onclick="showAssetDetails('sudeste')">
+                    <h3 class="text-lg font-bold text-red-700">Sudeste</h3>
+                    <p class="text-4xl font-extrabold text-gray-900 mt-2">55%</p>
+                    <p class="text-sm text-gray-500">Concentração de Ativos (%)</p>
+                    <p class="text-lg font-bold text-gray-800 mt-1" id="kpi-sudeste-count"></p>
+                </button>
+                <button class="kpi-card bg-white rounded-lg p-5 text-center border-l-4 border-green-500 w-full cursor-pointer hover:bg-gray-50 transition duration-150" onclick="showAssetDetails('sul')">
+                    <h3 class="text-lg font-bold text-green-700">Sul</h3>
+                    <p class="text-4xl font-extrabold text-gray-900 mt-2">35%</p>
+                    <p class="text-sm text-gray-500">Concentração de Ativos (%)</p>
+                    <p class="text-lg font-bold text-gray-800 mt-1" id="kpi-sul-count"></p>
+                </button>
+                <button class="kpi-card bg-white rounded-lg p-5 text-center border-l-4 border-yellow-600 w-full cursor-pointer hover:bg-gray-50 transition duration-150" onclick="showAssetDetails('centroOeste')">
+                    <h3 class="text-lg font-bold text-yellow-700">Centro-Oeste</h3>
+                    <p class="text-4xl font-extrabold text-gray-900 mt-2">5%</p>
+                    <p class="text-sm text-gray-500">Concentração de Ativos (%)</p>
+                    <p class="text-lg font-bold text-gray-800 mt-1" id="kpi-co-count"></p>
+                </button>
+                <button class="kpi-card bg-white rounded-lg p-5 text-center border-l-4 border-blue-500 w-full cursor-pointer hover:bg-gray-50 transition duration-150" onclick="showAssetDetails('nordeste')">
+                    <h3 class="text-lg font-bold text-blue-700">Nordeste</h3>
+                    <p class="text-4xl font-extrabold text-gray-900 mt-2">5%</p>
+                    <p class="text-sm text-gray-500">Concentração de Ativos (%)</p>
+                    <p class="text-lg font-bold text-gray-800 mt-1" id="kpi-ne-count"></p>
+                </button>
+            </div>
+            <div class="bg-gray-50 p-6 rounded-xl shadow-inner">
+                <h4 class="text-xl font-bold text-gray-800 mb-4 text-center">Concentração de Clientes/Ativos na Base (Percentual)</h4>
+                <div class="chart-container-lg">
+                    <canvas id="clientConcentrationChart"></canvas>
+                </div>
+            </div>
+            <p class="mt-4 text-sm text-gray-600 text-center">A base de clientes/ativos (fábricas, distribuidores) está fortemente concentrada nas regiões Sudeste e Sul.</p>
+        </section>
+        <section id="mapa" class="mt-16 bg-white p-6 md:p-10 rounded-xl shadow-md">
+            <h2 class="text-3xl font-extrabold text-gray-800 mb-10 border-b-2 border-gray-200 pb-3">5. Visualização Geográfica: Concentração de Ativos</h2>
+            <div class="flex flex-col lg:flex-row items-center justify-between gap-8">
+                <div class="w-full lg:w-3/5">
+                    <h4 class="text-xl font-bold text-gray-800 mb-4 text-center">Mapa de Calor: Onde Estão Nossos Ativos/Clientes</h4>
+                    <svg id="brazil-map" viewBox="0 0 1000 950" class="w-full h-auto">
+                        <path id="MG" d="M 648 427 L 687 400 L 712 396 L 735 410 L 749 432 L 742 458 L 731 480 L 710 499 L 690 514 L 664 525 L 638 528 L 610 523 L 585 510 L 570 488 L 560 464 L 568 438 L 594 415 L 619 408 L 648 427 Z" class="regiao-sudeste" data-info="Sudeste (55% Ativos - 22 Empresas)" />
+                        <path id="SP" d="M 610 523 L 638 528 L 642 550 L 635 572 L 618 590 L 595 601 L 568 598 L 545 578 L 530 550 L 540 525 L 565 515 L 585 510 Z" class="regiao-sudeste" data-info="Sudeste (55% Ativos - 22 Empresas)" />
+                        <path id="RJ" d="M 700 520 L 718 535 L 725 558 L 715 570 L 690 565 L 670 545 L 680 525 L 700 520 Z" class="regiao-sudeste" data-info="Sudeste (55% Ativos - 22 Empresas)" />
+                        <path id="ES" d="M 742 458 L 760 465 L 775 480 L 780 500 L 765 515 L 740 505 L 731 480 Z" class="regiao-sudeste" data-info="Sudeste (55% Ativos - 22 Empresas)" />
+                        <path id="PR" d="M 525 610 L 550 625 L 570 640 L 565 660 L 540 680 L 515 675 L 500 655 L 505 630 L 525 610 Z" class="regiao-sul" data-info="Sul (35% Ativos - 14 Empresas)" />
+                        <path id="SC" d="M 570 640 L 590 650 L 605 670 L 600 690 L 575 705 L 555 695 L 565 660 Z" class="regiao-sul" data-info="Sul (35% Ativos - 14 Empresas)" />
+                        <path id="RS" d="M 555 695 L 575 705 L 585 730 L 570 755 L 540 765 L 510 750 L 500 725 L 515 700 L 530 685 L 555 695 Z" class="regiao-sul" data-info="Sul (35% Ativos - 14 Empresas)" />
+                        <path id="GO" d="M 590 380 L 630 365 L 650 385 L 648 427 L 619 408 L 594 415 L 570 420 L 590 380 Z" class="regiao-centro-oeste" data-info="Centro-Oeste (5% Ativos - 2 Empresas)" />
+                        <path id="MT" d="M 450 300 L 500 310 L 550 320 L 570 420 L 555 450 L 490 440 L 440 400 L 450 300 Z" class="regiao-centro-oeste" data-info="Centro-Oeste (5% Ativos - 2 Empresas)" />
+                        <path id="MS" d="M 500 450 L 555 450 L 585 510 L 545 578 L 490 560 L 450 510 L 500 450 Z" class="regiao-centro-oeste" data-info="Centro-Oeste (5% Ativos - 2 Empresas)" />
+                        <path id="NE" d="M 650 365 L 750 350 L 800 300 L 780 250 L 750 200 L 700 150 L 650 160 L 600 200 L 590 380 L 630 365 Z" class="regiao-nordeste" data-info="Nordeste (5% Ativos - 2 Empresas)" />
+                        <path id="NO" d="M 300 100 L 550 150 L 650 160 L 600 200 L 570 250 L 500 310 L 450 300 L 400 250 L 350 200 L 300 100 Z" class="regiao-norte" data-info="Norte (0% Ativos)" />
+                        <text id="map-tooltip" x="500" y="850" text-anchor="middle" font-size="30" fill="#333" font-weight="bold" visibility="hidden">Passe o mouse sobre uma região</text>
+                    </svg>
+                    <p class="mt-4 text-sm text-gray-600 text-center">A base de clientes/ativos (fábricas, distribuidores) está fortemente concentrada nas regiões Sudeste e Sul.</p>
+                </div>
+                <div class="w-full lg:w-2/5 bg-gray-50 p-6 rounded-xl shadow-inner space-y-4">
+                    <h4 class="text-xl font-bold text-gray-800 border-b pb-2">Concentração de Ativos (Percentual e Total)</h4>
+                    <div class="space-y-3">
+                        <div class="flex justify-between items-center">
+                            <span class="font-bold text-red-500">Sudeste:</span>
+                            <span class="text-2xl font-extrabold">55%</span>
+                            <span class="text-lg font-semibold text-gray-600">(22 Ativos)</span>
+                        </div>
+                        <div class="flex justify-between items-center">
+                            <span class="font-bold text-green-500">Sul:</span>
+                            <span class="text-2xl font-extrabold">35%</span>
+                            <span class="text-lg font-semibold text-gray-600">(14 Ativos)</span>
+                        </div>
+                        <div class="flex justify-between items-center">
+                            <span class="font-bold text-blue-500">Nordeste:</span>
+                            <span class="text-2xl font-extrabold">5%</span>
+                            <span class="text-lg font-semibold text-gray-600">(2 Ativos)</span>
+                        </div>
+                        <div class="flex justify-between items-center">
+                            <span class="font-bold text-yellow-600">Centro-Oeste:</span>
+                            <span class="text-2xl font-extrabold">5%</span>
+                            <span class="text-lg font-semibold text-gray-600">(2 Ativos)</span>
+                        </div>
+                        <div class="flex justify-between items-center">
+                            <span class="font-bold text-gray-500">Norte:</span>
+                            <span class="text-2xl font-extrabold">0%</span>
+                            <span class="text-lg font-semibold text-gray-600">(0 Ativos)</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+        <section id="takeaways" class="mt-16">
+            <div class="p-8 bg-blue-900 text-white rounded-xl shadow-2xl border-b-8 border-indigo-500">
+                <h4 class="text-2xl font-extrabold text-indigo-300 text-center mb-6">PONTOS-CHAVE</h4>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-8 text-lg">
+                    <div class="text-center">
+                        <div class="text-4xl mb-2 text-red-400">📈</div>
+                        <p class="font-bold">Prioridade Sudeste/Sul</p>
+                        <p class="text-sm mt-1 text-gray-300">A base de ativos (fábricas e distribuidores) está concentrada em <strong>55% no Sudeste e 35% no Sul</strong>. Focar nessas regiões otimiza o uso da capacidade instalada.</p>
+                    </div>
+                    <div class="text-center">
+                        <div class="text-4xl mb-2 text-green-400">⚙️</div>
+                        <p class="font-bold">Alavancar o Foco Geriátrico</p>
+                        <p class="text-sm mt-1 text-gray-300">Empresas no Sul (e parte do PR/SC) têm forte especialização em produtos <strong>Geriátricos/Adulto</strong>, indicando um nicho maduro e de alta margem na região.</p>
+                    </div>
+                    <div class="text-center">
+                        <div class="text-4xl mb-2 text-yellow-400">🛣️</div>
+                        <p class="font-bold">Penetração em Expansão</p>
+                        <p class="text-sm mt-1 text-gray-300">Nordeste e Centro-Oeste representam um <strong>baixo percentual de ativos (5% cada)</strong>, o que sugere uma oportunidade de entrada via parcerias regionais ou distribuidores locais.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+        <section id="projections" class="mt-16 bg-white p-6 md:p-10 rounded-xl shadow-2xl border-t-8 border-indigo-600">
+            <h2 class="text-3xl font-extrabold text-gray-800 mb-10 border-b-2 border-gray-200 pb-3">7. Projeção 2026</h2>
+<!--            <p class="mb-6 text-gray-600 italic">Insira o volume (em Kg) e ajuste o preço (R$/Kg) para cada produto. Os totais e percentuais são atualizados automaticamente.</p>-->
+            <div class="overflow-x-auto mb-4">
+                <table class="w-full text-left text-sm text-gray-700 border-collapse">
+                    <thead class="text-xs uppercase bg-gray-50 border-b border-gray-200">
+                        <tr class="projection-table-header">
+                            <th scope="col" class="py-3 px-2 sticky left-0 bg-gray-50 z-20 projection-table-name">Produto (Ajustar Preço R$/Kg)</th>
+                            <th scope="col" class="py-3 px-2 text-center w-24">Jan</th>
+                            <th scope="col" class="py-3 px-2 text-center w-24">Fev</th>
+                            <th scope="col" class="py-3 px-2 text-center w-24">Mar</th>
+                            <th scope="col" class="py-3 px-2 text-center w-24">Abr</th>
+                            <th scope="col" class="py-3 px-2 text-center w-24">Mai</th>
+                            <th scope="col" class="py-3 px-2 text-center w-24">Jun</th>
+                            <th scope="col" class="py-3 px-2 text-center w-24">Jul</th>
+                            <th scope="col" class="py-3 px-2 text-center w-24">Ago</th>
+                            <th scope="col" class="py-3 px-2 text-center w-24">Set</th>
+                            <th scope="col" class="py-3 px-2 text-center w-24">Out</th>
+                            <th scope="col" class="py-3 px-2 text-center w-24">Nov</th>
+                            <th scope="col" class="py-3 px-2 text-center w-24">Dez</th>
+                            <th scope="col" class="py-3 px-2 sticky right-0 bg-gray-50 z-20 w-32 total-col total-col-kg text-center">Total (Kg)</th>
+                            <th scope="col" class="py-3 px-2 sticky right-0 bg-gray-50 z-20 w-32 total-col total-col-revenue text-center">Total (R$)</th>
+                            <th scope="col" class="py-3 px-2 sticky right-0 bg-gray-50 z-20 w-10">Ações</th>
+                        </tr>
+                    </thead>
+                    <tbody id="projection-table-body">
+                        </tbody>
+                </table>
+            </div>
+
+            <div class="flex flex-wrap gap-4 mt-4">
+                <button onclick="addProduct()" class="flex items-center justify-center space-x-2 bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded-lg transition duration-150 shadow-md">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+                    </svg>
+                    <span>Adicionar Produto</span>
+                </button>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mt-10 mb-10">
+                <div class="bg-blue-100 p-4 rounded-lg text-center border-b-4 border-blue-600">
+                    <h3 class="text-sm font-bold text-blue-800">Volume Total Anual</h3>
+                    <p class="text-3xl font-extrabold text-gray-900 mt-1" id="total-volume-anual">0 Kg</p>
+                    <p class="text-xs text-blue-700 mt-1" id="total-volume-mensal">0 Kg/mês</p>
+                </div>
+                <div class="bg-green-100 p-4 rounded-lg text-center border-b-4 border-green-600">
+                    <h3 class="text-sm font-bold text-green-800">Faturamento Total Anual</h3>
+                    <p class="text-3xl font-extrabold text-gray-900 mt-1" id="total-faturamento-anual">R$ 0,00</p>
+                    <p class="text-xs text-green-700 mt-1" id="total-faturamento-mensal">R$ 0,00/mês</p>
+                </div>
+            </div>
+            <div class="bg-gray-50 p-6 rounded-xl shadow-inner">
+                <h4 class="text-xl font-bold text-gray-800 mb-4 text-center">Composição do Volume (Kg) Anual por Produto</h4>
+                <div class="chart-container-lg">
+                    <canvas id="projectionMixChart"></canvas>
+                </div>
+            </div>
+        </section>
+        <section id="client-sales" class="mt-16 bg-white p-6 md:p-10 rounded-xl shadow-2xl border-t-8 border-emerald-600">
+            <div class="border-b-2 border-gray-200 mb-10">
+                <button class="w-full text-left flex justify-between items-center pb-3" onclick="toggleAccordion('client-sales-content', 'client-sales-icon')">
+                    <h2 class="text-3xl font-extrabold text-gray-800">8. Vendas Realizadas por Cliente (12 Meses)</h2>
+                    <span id="client-sales-icon" class="transition-transform duration-300 transform">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8 text-gray-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+                        </svg>
+                    </span>
+                </button>
+            </div>
+            <div id="client-sales-content" class="hidden">
+<!--            <p class="mb-6 text-gray-600 italic">Registre o volume de vendas realizado para cada cliente/empresa. (Em Kg, <strong>ajustando o preço de venda individual</strong>).</p>-->
+                <div id="client-sales-container" class="space-y-6">
+                    </div>
+                <button onclick="showClientStatusModal()" class="mt-6 flex items-center justify-center space-x-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2 px-4 rounded-lg transition duration-150 shadow-md">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z" />
+                    </svg>
+                    <span>Adicionar Empresa</span>
+                </button>
+            </div>
+        </section>
+        <section id="sales-totals" class="mt-16 bg-white p-6 md:p-10 rounded-xl shadow-2xl border-t-8 border-purple-600">
+            <div class="border-b-2 border-gray-200 mb-10">
+                <button class="w-full text-left flex justify-between items-center pb-3" onclick="toggleAccordion('sales-totals-content', 'sales-totals-icon')">
+                    <h2 class="text-3xl font-extrabold text-gray-800">9. Totalização Global de Vendas Realizadas</h2>
+                    <span id="sales-totals-icon" class="transition-transform duration-300 transform">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8 text-gray-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+                        </svg>
+                    </span>
+                </button>
+            </div>
+            <div id="sales-totals-content" class="hidden">
+<!--            <p class="mb-6 text-gray-600 italic">Soma total das vendas de <strong>TODOS</strong> os clientes adicionados na Seção 8.</p>-->
+                 <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-10">
+                    <div class="bg-purple-100 p-4 rounded-lg text-center border-b-4 border-purple-600">
+                        <h3 class="text-sm font-bold text-purple-800">Volume Realizado (Ton/Ano)</h3>
+                        <p class="text-3xl font-extrabold text-gray-900 mt-1" id="realizado-volume-anual">0 Ton</p>
+                        <p class="text-xs text-purple-700 mt-1" id="realizado-volume-mensal">0 Kg/mês</p>
+                    </div>
+                    <div class="bg-teal-100 p-4 rounded-lg text-center border-b-4 border-teal-600">
+                        <h3 class="text-sm font-bold text-teal-800">Faturamento Realizado (R$/Ano)</h3>
+                        <p class="text-3xl font-extrabold text-gray-900 mt-1" id="realizado-faturamento-anual">R$ 0,00</p>
+                        <p class="text-xs text-teal-700 mt-1" id="realizado-faturamento-mensal">R$ 0,00/mês</p>
+                    </div>
+                    <div class="bg-gray-200 p-4 rounded-lg text-center border-b-4 border-gray-600">
+                        <h3 class="text-sm font-bold text-gray-800">Volume Total Empresas</h3>
+                        <p class="text-3xl font-extrabold text-gray-900 mt-1" id="realizado-total-empresas">0</p>
+                        <p class="text-xs text-gray-700 mt-1">Empresas Monitoradas</p>
+                    </div>
+                    <div class="bg-yellow-100 p-4 rounded-lg text-center border-b-4 border-yellow-600">
+                        <h3 class="text-sm font-bold text-yellow-800">Vendas vs. Projeção Geral</h3>
+                        <p class="text-3xl font-extrabold text-gray-900 mt-1" id="realizado-vs-projetado">0%</p>
+                        <p class="text-xs text-yellow-700 mt-1">do Volume Total (Seção 7)</p>
+                    </div>
+                </div>
+                <div class="bg-gray-50 p-6 rounded-xl shadow-inner mt-6">
+                    <h4 class="text-xl font-bold text-gray-800 mb-4 text-center">Comparação Mensal de Volume</h4>
+                    <div class="chart-container-lg">
+                        <canvas id="comparisonChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </section>
+        </main>
+    <footer class="bg-gray-100 text-gray-600 p-6 md:p-8 mt-12">
+        <div class="max-w-7xl mx-auto text-center">
+            <p class="text-sm font-light">Análise Estratégica de Mercado | Gerado para Apresentação Executiva | 2025</p>
+        </div>
+    </footer>
+    <script>
+        // --- FUNÇÃO GLOBAL DE ACORDEÃO (CORRIGIDA) ---
+        function toggleAccordion(contentId, iconId) {
+            const content = document.getElementById(contentId);
+            const icon = document.getElementById(iconId);
+            if (content.classList.contains('hidden')) {
+                content.classList.remove('hidden');
+                icon.classList.add('rotate-180');
+            } else {
+                content.classList.add('hidden');
+                icon.classList.remove('rotate-180');
+            }
+        }
+        // Dados Mockados de Mercado
+        const regionalData = {
+            regions: ['Sudeste', 'Sul', 'Centro-Oeste', 'Nordeste'],
+            marketShare: [35, 25, 15, 20], // %
+            growthRate: [5, 4, 9, 7], // %
+            logisticsCost: [20, 20, 60, 80], // % do Custo Máximo Relativo
+            // Consumo por Perfil (soma 100% por região)
+            profileConsumption: {
+                infantil: [65, 70, 80, 85],
+                geriatrica: [25, 20, 15, 10],
+                pet: [10, 10, 5, 5]
+            }
+        };
+        // Dados de Concentração de Ativos (Baseados na Contagem da Lista Fornecida)
+        const totalAtivos = 40;
+        const clientConcentration = [55, 35, 5, 5]; // Percentuais
+        const clientCount = clientConcentration.map(percent => Math.round(totalAtivos * (percent / 100)));
+        // DADOS DETALHADOS PARA O MODAL (mantidos)
+        const assetDetails = {
+            sudeste: [
+                { name: "DRYLOCK TECHNOLOGIES BRASIL LTDA", city: "Capivari / Poá, SP", focus: "Alto Volume / Premium" },
+                { name: "Santher Produtos de Higiene", city: "Penha / Fadlo Haidar, SP", focus: "Larga Distribuição" },
+                { name: "CCM Indústria", city: "Uberaba, MG", focus: "Fraldas Abiertas / Pants Adulto" },
+                { name: "Drylock Technologies (Filiais)", city: "Capivari, SP", focus: "Inovação (Fábrica Nova)" },
+                { name: "Unicharm do Brasil", city: "Jaguariúna, SP", focus: "Multinacional" },
+                { name: "Softys Brasil Ltda", city: "São Paulo, SP", focus: "Representação" },
+                { name: "Lencobras Indústria", city: "Barueri, SP", focus: "Lenços Umedecidos" },
+                { name: "Hygimax do Brasil", city: "Barueri, SP", focus: "Higiênicos" },
+                { name: "Topfral Industria", city: "Lorena, SP", focus: "Produção Diversificada" },
+                { name: "Cahe Produtos Descartaveis", city: "Santa Isabel, SP", focus: "Produção Diversificada" },
+                { name: "Diguinho Indústria de Fraldas", city: "Santo André, SP", focus: "Fraldas" },
+                { name: "Protdesc do Brasil", city: "Santa Bárbara d'Oeste, SP", focus: "Importação/Exportação" },
+                { name: "Divina Dama Ind.", city: "Rio de Janeiro, RJ", focus: "Higiênicos" },
+                { name: "Incofral", city: "São José dos Campos, SP", focus: "Higiênicos" },
+                { name: "Confecções Capricho", city: "São Paulo, SP", focus: "Higiênicos" },
+                { name: "Industria de Fraldas GBI", city: "Suzano, SP", focus: "Fraldas" },
+                { name: "Geriatex Indústria", city: "RJ", focus: "Geriátrica (Parque Industrial)" },
+                { name: "Biobase Indústria", city: "Pouso Alegre, MG", focus: "Higiênicos" },
+                { name: "Xfral Indústria", city: "Itatiaia, RJ", focus: "Fraldas Descartáveis" },
+                { name: "CCM Produtos Descartáveis S.A.", city: "Uberaba, MG", focus: "Fabricação" },
+                { name: "HIGIE LINE", city: "GUARULHOS /SP", focus: "Higiênicos" },
+                { name: "MEDI HOUSE", city: "SANTA BARBARA D OESTE /SP", focus: "Higiênicos" }
+            ],
+            sul: [
+                { name: "Santher Produtos de Higiene", city: "Guaíba, RS", focus: "Distribuição Otimizada" },
+                { name: "Eurofral Produtos de Higiene Ltda", city: "Rolândia, PR", focus: "Grande Escala (2 Plantas)" },
+                { name: "ICOFA Indústria", city: "Itajaí, SC", focus: "Preço Direto de Fábrica" },
+                { name: "Parentex", city: "Tijucas, SC", focus: "Terceirização B2B (Private Label)" },
+                { name: "FraldaSul", city: "Fazenda Vilanova, RS", focus: "Geriátrico/Institucional" },
+                { name: "Atacado Maringá (Masterfrald)", city: "Maringá, PR", focus: "Fornecimento Governamental (B2G)" },
+                { name: "Arrayanes", city: "Maringá, PR", focus: "Higiene Humana + Pet Care" },
+                { name: "Maquea e Maquea Ltda", city: "Japurá, PR", focus: "Distribuição Local / B2G" },
+                { name: "DAMIL Comércio (Distribuidor)", city: "Rio Grande do Sul (Base)", focus: "Distribuição/Atacado (RS)" },
+                { name: "Mili S/A", city: "Curitiba - PR", focus: "Produção de Higiênicos" },
+                { name: "Supplyclean Indústria", city: "Guaramirim - SC", focus: "Produção de Higiênicos" },
+                { name: "Cremer S.A.", city: "Blumenau - SC", focus: "Indústria/Higiênicos" },
+                { name: "Forte Bella Higiene", city: "Cachoeirinha - RS", focus: "Higiene e Cosméticos" },
+                { name: "Fraldas CK", city: "Porto Alegre - RS", focus: "Fraldas" }
+            ],
+            centroOeste: [
+                { name: "Baby Mania Fraldas", city: "Anápolis - GO", focus: "Produtos de Higiene" },
+                { name: "Baby Mania Indústria", city: "Anápolis - GO", focus: "Fraldas" }
+            ],
+            nordeste: [
+                { name: "Kimberly-Clark Brasil", city: "Camaçari - BA", focus: "Multinacional (Polo Logístico)" },
+                { name: "Naty / ERS Indústria", city: "Abreu e Lima - PE", focus: "Fraldas" }
+            ],
+            norte: [
+                 { name: "Procter & Gamble do Brasil Ltda.", city: "Manaus - AM", focus: "Multinacional (Base Fabril)" }
+            ]
+        };
+        const chartColors = {
+            red: '#ef4444',
+            green: '#10b981',
+            amber: '#f59e0b',
+            blue: '#3b82f6',
+            gray: '#6b7280',
+            teal: '#14b8a6',
+            purple: '#8b5cf6'
+        };
+        const regionColors = [
+            chartColors.red, // Sudeste
+            chartColors.green, // Sul
+            chartColors.amber, // Centro-Oeste
+            chartColors.blue // Nordeste
+        ];
+        // UTILITY para formatar porcentagem
+        const formatPercent = (value) => value !== null ? value.toFixed(1) + '%' : '0%';
+        // UTILITY para formatar moeda
+        const formatCurrency = (value) => {
+            return `R$ ${value.toFixed(2).replace('.', ',').replace(/\B(?=(\d{3})+(?!\d))/g, '.')}`;
+        }
+        // FUNÇÃO para popular a contagem de ativos nos cartões KPI
+        function populateClientCounts() {
+            document.getElementById('kpi-sudeste-count').textContent = `(${clientCount[0]} Empresas)`;
+            document.getElementById('kpi-sul-count').textContent = `(${clientCount[1]} Empresas)`;
+            document.getElementById('kpi-co-count').textContent = `(${clientCount[2]} Empresas)`;
+            document.getElementById('kpi-ne-count').textContent = `(${clientCount[3]} Empresas)`;
+        }
+        // FUNÇÃO para mostrar os detalhes da empresa no Modal
+        function showAssetDetails(regionKey) {
+            const regionTitleMap = {
+                sudeste: "Sudeste",
+                sul: "Sul",
+                centroOeste: "Centro-Oeste",
+                nordeste: "Nordeste",
+                norte: "Norte" // Usado no mapa, mas não nos KPIs
+            };
+            const regionName = regionTitleMap[regionKey] || "Região Desconhecida";
+            const details = assetDetails[regionKey] || [];
+            const modal = document.getElementById('asset-modal');
+            const titleElement = document.getElementById('modal-title');
+            const contentElement = document.getElementById('modal-content');
+            titleElement.textContent = `Ativos/Clientes na Região ${regionName} (${details.length} Empresas)`;
+            let listHTML = '<ul class="list-disc ml-5 space-y-3">';
+            if (details.length === 0) {
+                listHTML += '<li class="text-gray-500">Nenhum ativo/cliente detalhado nesta região.</li>';
+            } else {
+                details.forEach(item => {
+                    listHTML += `<li class="text-gray-700"><strong>${item.name}</strong> (${item.city}) - Foco: <em>${item.focus}</em></li>`;
+                });
+            }
+            listHTML += '</ul>';
+            contentElement.innerHTML = listHTML;
+            modal.classList.remove('hidden');
+        }
+
+        // ------------------------------------------------------------------
+        // --- VARIÁVEIS E FUNÇÕES DE PERSISTÊNCIA ---
+        // ------------------------------------------------------------------
+
+        // Variáveis de modelo (globais)
+        let PROJECTION_PRODUCTS_DEFAULT = [
+            { id: 'p0', name: 'Fraldas Infantis (FLV01)', price: 46.87, volumes: [22000, 16500, 22000, 16500, 22000, 16500, 22000, 16500, 16500, 22000, 11000, 11000], status: 'ativa' },
+            { id: 'p1', name: 'Fraldas Geriátricas (DMP)', price: 16.62, volumes: [2000, 2000, 3000, 3000, 4000, 4000, 4000, 3000, 3000, 2000, 1000, 1000], status: 'ativa' },
+            { id: 'p2', name: 'Químicos/Lenços (OTM/FCR)', price: 6.50, volumes: [5000, 5000, 5000, 5000, 5000, 5000, 5000, 5000, 5000, 5000, 5000, 5000], status: 'prospecção' }
+        ];
+        let PROJECTION_PRODUCTS = PROJECTION_PRODUCTS_DEFAULT;
+        let nextProductId = PROJECTION_PRODUCTS.length;
+        let clientSalesData = [];
+        let nextClientId = 0;
+
+
+     // --- FUNÇÃO: CARREGAR DADOS DO LOCALSTORAGE (TOLERANTE A ERROS) ---
+        function loadData() {
+            try {
+                const savedProjections = localStorage.getItem('PROJECTION_PRODUCTS');
+                const savedSales = localStorage.getItem('clientSalesData');
+
+                let loadedProducts = null;
+                let loadedClients = null;
+
+                // Tenta carregar os produtos
+                if (savedProjections) {
+                    try {
+                        loadedProducts = JSON.parse(savedProjections);
+                    } catch (e) {
+                        console.error("Erro de parse nos dados de PROJEÇÃO. Usando dados padrão.", e);
+                    }
+                }
+
+                // Tenta carregar os clientes
+                if (savedSales) {
+                    try {
+                        loadedClients = JSON.parse(savedSales);
+                    } catch (e) {
+                        console.error("Erro de parse nos dados de CLIENTES. Usando dados padrão.", e);
+                    }
+                }
+
+                // 1. Define PROJECTION_PRODUCTS
+                if (loadedProducts) {
+                    PROJECTION_PRODUCTS = loadedProducts;
+                } else {
+                    PROJECTION_PRODUCTS = PROJECTION_PRODUCTS_DEFAULT;
+                }
+
+                // 2. Define nextProductId
+                const maxPId = PROJECTION_PRODUCTS.reduce((max, product) => {
+                    const idNum = parseInt(product.id.substring(1));
+                    return idNum > max ? idNum : max;
+                }, -1);
+                nextProductId = maxPId + 1;
+
+                // 3. Define clientSalesData e nextClientId
+                if (loadedClients && loadedClients.length > 0) {
+                    clientSalesData = loadedClients;
+                    const maxCId = clientSalesData.reduce((max, client) => {
+                        const idNum = parseInt(client.clientId.substring(1));
+                        return idNum > max ? idNum : max;
+                    }, -1);
+                    nextClientId = maxCId + 1;
+                } else {
+                    // Se não houver dados válidos, usa o cliente inicial padrão
+                    clientSalesData = [
+                        {
+                            clientId: 'c0',
+                            clientName: 'Cliente Alpha Indústria',
+                            products: [],
+                            status: 'ativa'
+                        }
+                    ];
+                    nextClientId = 1;
+                }
+            } catch (e) {
+                // Captura erros inesperados
+                console.error("Erro fatal ao carregar dados salvos. Usando defaults.", e);
+                PROJECTION_PRODUCTS = PROJECTION_PRODUCTS_DEFAULT;
+                clientSalesData = [ { clientId: 'c0', clientName: 'Cliente Alpha Indústria (Padrão)', products: [], status: 'ativa' } ];
+                nextClientId = 1;
+                nextProductId = PROJECTION_PRODUCTS_DEFAULT.length;
+            }
+        }
+
+        // --- FUNÇÃO: SALVAR DADOS NO LOCALSTORAGE ---
+        function saveData() {
+            try {
+                localStorage.setItem('PROJECTION_PRODUCTS', JSON.stringify(PROJECTION_PRODUCTS));
+                localStorage.setItem('clientSalesData', JSON.stringify(clientSalesData));
+                alert("Dados salvos com sucesso no navegador!");
+            } catch (e) {
+                console.error("Erro ao salvar dados no localStorage:", e);
+                alert("Erro ao salvar dados. Verifique o console.");
+            }
+        }
+
+        // --- FUNÇÃO: CHAMADA ÚNICA PARA ATUALIZAR E SALVAR (BOTÃO FLUTUANTE) ---
+        function updateAndSaveAllData() {
+            updateProjections(); // Atualiza modelos e recalcula totais
+            saveData(); // Salva no localStorage
+        }
+
+        // --- FUNÇÃO: EXPORTAR DADOS (DOWNLOAD JSON - INCLUI PRODUTOS E CLIENTES) ---
+        function exportData() {
+            updateProjections(); // Garante que a tela esteja lida e o modelo atualizado antes de exportar
+
+            const dataToExport = {
+                dataVersion: '1.0',
+                timestamp: new Date().toISOString(),
+                PROJECTION_PRODUCTS: PROJECTION_PRODUCTS, // Exporta produtos gerais
+                clientSalesData: clientSalesData // Exporta clientes e seus produtos vinculados
+            };
+
+            const dataStr = JSON.stringify(dataToExport, null, 2);
+
+            const blob = new Blob([dataStr], { type: "application/json" });
+            const url = URL.createObjectURL(blob);
+            const date = new Date().toLocaleDateString('pt-BR').replace(/\//g, '-');
+
+            const filename = `dados-fraldas-analise-${date}.json`;
+
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+
+            alert(`Exportação concluída! Verifique sua pasta de downloads. Arquivo: ${filename}`);
+        }
+
+        // --- FUNÇÃO: IMPORTAR DADOS (UPLOAD JSON - INCLUI PRODUTOS E CLIENTES) ---
+        function importData(event) {
+            const file = event.target.files[0];
+            if (!file) {
+                return;
+            }
+
+            const reader = new FileReader();
+
+            reader.onload = function(e) {
+                try {
+                    const importedData = JSON.parse(e.target.result);
+
+                    if (!importedData.PROJECTION_PRODUCTS || !importedData.clientSalesData) {
+                        throw new Error("O arquivo JSON está em um formato inválido ou incompleto.");
+                    }
+
+                    // 1. Substitui os modelos globais
+                    PROJECTION_PRODUCTS = importedData.PROJECTION_PRODUCTS;
+                    clientSalesData = importedData.clientSalesData;
+
+                    // 2. Garante que os contadores (IDs) estejam corretos
+                    // Calcula o maior ID dos Produtos
+                    const maxPId = PROJECTION_PRODUCTS.reduce((max, product) => {
+                        const idNum = parseInt(product.id.substring(1));
+                        return idNum > max ? idNum : max;
+                    }, -1);
+                    nextProductId = maxPId + 1;
+
+                    // Calcula o maior ID dos Clientes
+                    const maxCId = clientSalesData.reduce((max, client) => {
+                        const idNum = parseInt(client.clientId.substring(1));
+                        return idNum > max ? idNum : max;
+                    }, -1);
+                    nextClientId = maxCId + 1;
+
+                    // 3. Re-renderiza a UI
+                    generateProjectionTable(); // Renderiza a Seção 7
+                    generateClientSalesTables(); // Renderiza a Seção 8/9 (Clientes)
+                    updateProjections(); // Recalcula totais globais e gráficos
+
+                    alert("Dados (Produtos e Clientes) importados com sucesso! Clique em 'Salvar Dados' para manter as alterações localmente.");
+
+                } catch (error) {
+                    console.error("Erro ao importar o arquivo:", error);
+                    alert("ERRO: Não foi possível ler o arquivo. Certifique-se de que é um arquivo JSON válido exportado pela aplicação.");
+                }
+                // Limpa o input file para que o mesmo arquivo possa ser importado novamente
+                event.target.value = '';
+            };
+
+            reader.readAsText(file);
+        }
+
+        // ------------------------------------------------------------------
+        // --- SEÇÃO 7: PROJEÇÕES GERAIS (MANTIDAS) ---
+        // ------------------------------------------------------------------
+
+        const MONTHS = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
+        let projectionMixChart;
+
+        function generateProjectionTable() {
+            const tbody = document.getElementById('projection-table-body');
+            tbody.innerHTML = '';
+            PROJECTION_PRODUCTS.forEach(product => {
+                const productTotalVolume = product.volumes.reduce((a, b) => a + b, 0);
+                const productTotalRevenue = productTotalVolume * product.price;
+                const statusClass = product.status === 'ativa' ? 'product-status-ativa' : 'product-status-prospecção';
+                let row = `<tr id="row-${product.id}" class="border-b hover:bg-gray-50">
+                    <th scope="row" class="py-2 px-2 sticky left-0 font-medium text-gray-900 border-r z-10 projection-table-name ${statusClass}">
+                        <input type="text" class="product-name-input"
+                               data-input-type="name"
+                               data-product-id="${product.id}"
+                               value="${product.name}"
+                               onblur="updateProjections()" /> <div class="flex items-center mt-1">
+                            <span class="text-xs text-gray-500 mr-1">R$/Kg:</span>
+                            <input type="number" step="0.01" min="0" class="projection-input text-right w-20"
+                                   data-input-type="price"
+                                   data-product-id="${product.id}"
+                                   value="${product.price.toFixed(2)}"
+                                   onblur="updateProjections()" /> </div>
+                    </th>`;
+                MONTHS.forEach((month, index) => {
+                    const defaultValue = product.volumes[index] || 0;
+                    row += `<td class="py-2 px-2 projection-table-data">
+                        <input type="number" class="projection-input text-right w-full"
+                               data-input-type="volume"
+                               data-product-id="${product.id}"
+                               data-month-index="${index}"
+                               value="${defaultValue}"
+                               onblur="updateProjections()" /> </td>`;
+                });
+                row += `<td class="py-2 px-2 sticky right-0 bg-gray-200 text-center w-32 border-l z-10 total-col total-col-kg">
+                            ${productTotalVolume.toLocaleString('pt-BR')}
+                        </td>`;
+                row += `<td class="py-2 px-2 sticky right-0 bg-gray-200 text-center w-32 border-l z-10 total-col total-col-revenue">
+                            ${formatCurrency(productTotalRevenue)}
+                        </td>`;
+                row += `<td class="py-2 px-2 sticky right-0 bg-white text-center w-10 border-l z-10">
+                            <button class="delete-btn" onclick="removeProduct('${product.id}')" title="Excluir produto">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 mx-auto" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                                </svg>
+                            </button>
+                        </td>`;
+                row += '</tr>';
+                tbody.innerHTML += row;
+            });
+        }
+        function addProduct() {
+            document.getElementById('product-status-modal').classList.remove('hidden');
+        }
+        function finalizeAddProduct(status) {
+            document.getElementById('product-status-modal').classList.add('hidden');
+            const newProduct = {
+                id: `p${nextProductId++}`,
+                name: `Novo Produto ${nextProductId}`,
+                price: 25.00,
+                volumes: Array(12).fill(0), // 12 meses com 0 volume
+                status: status
+            };
+            PROJECTION_PRODUCTS.push(newProduct);
+            generateProjectionTable();
+            updateProjections();
+        }
+        function removeProduct(productId) {
+            PROJECTION_PRODUCTS = PROJECTION_PRODUCTS.filter(p => p.id !== productId);
+            clientSalesData.forEach(client => {
+                client.products = client.products.filter(p => p.productId !== productId);
+            });
+            generateProjectionTable();
+            generateClientSalesTables();
+            updateProjections();
+        }
+        function updateProjections() {
+            let totalVolumeAnual = 0;
+            let totalFaturamentoAnual = 0;
+            const productVolumeTotals = {};
+            const productRevenueTotals = {};
+            // 1. ATUALIZAÇÃO DO MODELO DE DADOS (NOME, PREÇO e VOLUME)
+            PROJECTION_PRODUCTS.forEach(p => {
+                const nameInput = document.querySelector(`input[data-input-type="name"][data-product-id="${p.id}"]`);
+                if (nameInput) { p.name = nameInput.value; }
+                const priceInput = document.querySelector(`input[data-input-type="price"][data-product-id="${p.id}"]`);
+                const price = parseFloat(priceInput ? priceInput.value : p.price) || 0;
+                p.price = price;
+                productVolumeTotals[p.id] = 0;
+                productRevenueTotals[p.id] = 0;
+            });
+            // 2. ITERAÇÃO e CÁLCULO (Volume * Preço Dinâmico)
+            document.querySelectorAll('input[data-input-type="volume"]').forEach(input => {
+                const productId = input.getAttribute('data-product-id');
+                const monthIndex = parseInt(input.getAttribute('data-month-index'));
+                const volume = parseFloat(input.value) || 0;
+                const product = PROJECTION_PRODUCTS.find(p => p.id === productId);
+                if (product) {
+                    const price = product.price;
+                    product.volumes[monthIndex] = volume;
+                    if (volume > 0 && price > 0) {
+                        const revenue = volume * price;
+                        totalVolumeAnual += volume;
+                        totalFaturamentoAnual += revenue;
+                        productVolumeTotals[productId] += volume;
+                        productRevenueTotals[productId] += revenue;
+                    }
+                }
+            });
+            // 3. RE-RENDERIZAÇÃO DA TABELA (para atualizar os totais de linha) e SEÇÃO 8 (nomes)
+            generateProjectionTable();
+            generateClientSalesTables();
+
+            // 4. ATUALIZAÇÃO DOS KPIS PRINCIPAIS (Seção 7)
+            document.getElementById('total-volume-anual').textContent = `${(totalVolumeAnual / 1000).toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} Ton`;
+            document.getElementById('total-volume-mensal').textContent = `${(totalVolumeAnual / 12).toLocaleString('pt-BR', { minimumFractionDigits: 0, maximumFractionDigits: 0 })} Kg/mês`;
+            document.getElementById('total-faturamento-anual').textContent = formatCurrency(totalFaturamentoAnual);
+            document.getElementById('total-faturamento-mensal').textContent = formatCurrency(totalFaturamentoAnual / 12);
+
+            // 5. ATUALIZAÇÃO DO GRÁFICO DE MIX
+            updateProjectionMixChart(productVolumeTotals, totalVolumeAnual);
+        }
+        function updateProjectionMixChart(volumeTotals, totalVolume) {
+            const labels = PROJECTION_PRODUCTS.map(p => p.name);
+            const data = PROJECTION_PRODUCTS.map(p => volumeTotals[p.id]);
+            const backgroundColors = [chartColors.red, chartColors.blue, chartColors.amber, chartColors.green, chartColors.gray];
+            const activeLabels = labels.filter((_, index) => data[index] > 0);
+            const activeData = data.filter(value => value > 0);
+            const activeColors = backgroundColors.slice(0, activeLabels.length);
+            if (projectionMixChart) {
+                projectionMixChart.data.labels = activeLabels;
+                projectionMixChart.data.datasets[0].data = activeData;
+                projectionMixChart.data.datasets[0].backgroundColor = activeColors;
+                projectionMixChart.update();
+            } else {
+                const ctx = document.getElementById('projectionMixChart');
+                projectionMixChart = new Chart(ctx, {
+                    type: 'doughnut',
+                    data: {
+                        labels: activeLabels,
+                        datasets: [{
+                            label: 'Volume Anual (Kg)',
+                            data: activeData,
+                            backgroundColor: activeColors,
+                            hoverOffset: 4
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: { position: 'right' },
+                            tooltip: {
+                                callbacks: {
+                                    label: (context) => {
+                                        const volume = context.parsed;
+                                        const percent = totalVolume > 0 ? (volume / totalVolume * 100).toFixed(1) : 0;
+                                        return `${context.label}: ${volume.toLocaleString('pt-BR')} Kg (${percent}%)`;
+                                    }
+                                }
+                            }
+                        }
+                    }
+                });
+            }
+        }
+
+        // ------------------------------------------------------------------
+        // --- SEÇÃO 8 & 9: VENDAS POR CLIENTE & TOTAIS (MANTIDAS) ---
+        // ------------------------------------------------------------------
+
+        let comparisonChart;
+        function generateClientSalesTables() {
+            const container = document.getElementById('client-sales-container');
+            container.innerHTML = '';
+            clientSalesData.forEach(client => {
+                container.appendChild(createClientTable(client));
+            });
+            updateClientSalesProjections();
+        }
+        function createClientTable(client) {
+            const clientDiv = document.createElement('div');
+            clientDiv.id = `client-section-${client.clientId}`;
+            clientDiv.className = 'client-section bg-gray-50';
+            const getProductTotals = (product) => {
+                const totalVolume = product.volumes.reduce((a, b) => a + b, 0);
+                const totalRevenue = totalVolume * product.price;
+                return { totalVolume, totalRevenue };
+            };
+            const statusClass = client.status === 'ativa' ? 'client-status-ativa' : 'client-status-prospecção';
+            const headerHTML = `
+                <div class="client-header ${statusClass}">
+                    <input type="text" class="text-xl font-bold text-gray-800 product-name-input w-2/3 bg-transparent border-none focus:ring-0"
+                           value="${client.clientName}"
+                           data-client-id="${client.clientId}"
+                           onblur="updateClientSalesProjections()"
+                           placeholder="Nome da Empresa" />
+                    <button class="delete-btn text-xl" onclick="removeClient('${client.clientId}')" title="Excluir Empresa">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                        </svg>
+                    </button>
+                </div>
+            `;
+            let tableHTML = `
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left text-sm text-gray-700 border-collapse mb-3">
+                        <thead class="text-xs uppercase bg-white border-b border-gray-200">
+                            <tr class="projection-table-header">
+                                <th scope="col" class="py-3 px-2 sticky left-0 bg-white z-20 projection-table-name">Produto (Volume Kg/mês)</th>
+                                ${MONTHS.map(m => `<th scope="col" class="py-3 px-2 text-center w-24">${m}</th>`).join('')}
+                                <th scope="col" class="py-3 px-2 sticky right-0 bg-gray-50 z-20 w-32 total-col total-col-kg text-center">Total (Kg)</th>
+                                <th scope="col" class="py-3 px-2 sticky right-0 bg-gray-50 z-20 w-32 total-col total-col-revenue text-center">Total (R$)</th>
+                                <th scope="col" class="py-3 px-2 sticky right-0 bg-white z-20 w-10">Excluir</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${client.products.map(product => {
+                                const totals = getProductTotals(product);
+                                return `
+                                <tr id="client-${client.clientId}-product-${product.productId}" class="border-b hover:bg-gray-100">
+                                    <th scope="row" class="py-2 px-2 sticky left-0 bg-gray-50 font-medium text-gray-900 border-r z-10 projection-table-name">
+                                        ${product.name}
+                                        <div class="flex items-center mt-1">
+                                            <span class="text-xs text-gray-500 mr-1">R$/Kg:</span>
+                                            <input type="number" step="0.01" min="0" class="projection-input text-right w-20 bg-white"
+                                                   data-client-id="${client.clientId}"
+                                                   data-input-type="client-price"
+                                                   data-product-id="${product.productId}"
+                                                   value="${product.price.toFixed(2)}"
+                                                   onblur="updateClientSalesProjections()" />
+                                        </div>
+                                    </th>
+                                    ${product.volumes.map((volume, index) => `
+                                        <td class="py-2 px-2 projection-table-data">
+                                            <input type="number" class="projection-input text-right w-full bg-white"
+                                                   data-client-id="${client.clientId}"
+                                                   data-input-type="client-volume"
+                                                   data-product-id="${product.productId}"
+                                                   data-month-index="${index}"
+                                                   value="${volume}"
+                                                   onblur="updateClientSalesProjections()" />
+                                        </td>
+                                    `).join('')}
+                                    <td class="py-2 px-2 sticky right-0 bg-gray-200 text-center w-32 border-l z-10 total-col total-col-kg">
+                                        ${totals.totalVolume.toLocaleString('pt-BR')}
+                                    </td>
+                                    <td class="py-2 px-2 sticky right-0 bg-gray-200 text-center w-32 border-l z-10 total-col total-col-revenue">
+                                        ${formatCurrency(totals.totalRevenue)}
+                                    </td>
+                                    <td class="py-2 px-2 sticky right-0 bg-gray-50 text-center w-10 border-l z-10">
+                                        <button class="delete-btn" onclick="removeProductFromClient('${client.clientId}', '${product.productId}')" title="Excluir produto">
+                                            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 mx-auto" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                                <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                                            </svg>
+                                        </button>
+                                    </td>
+                                </tr>
+                            `;
+                            }).join('')}
+                        </tbody>
+                    </table>
+                </div>
+                <button onclick="addProductToClient('${client.clientId}')" class="flex items-center justify-center space-x-2 bg-gray-200 hover:bg-gray-300 text-gray-800 font-bold py-1 px-3 rounded-lg transition duration-150 text-sm">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+                    </svg>
+                    <span>Adicionar Novo Produto</span>
+                </button>
+            `;
+            clientDiv.innerHTML = headerHTML + tableHTML;
+            return clientDiv;
+        }
+        function addProductToClient(clientId) {
+            const client = clientSalesData.find(c => c.clientId === clientId);
+            if (!client) return;
+            const productOptionsContainer = document.getElementById('product-options-container');
+            productOptionsContainer.innerHTML = '';
+            let productsAvailable = false;
+            for (const globalProduct of PROJECTION_PRODUCTS) {
+                const isProductPresent = client.products.some(p => p.productId === globalProduct.id);
+                if (!isProductPresent) {
+                    productsAvailable = true;
+                    const optionDiv = document.createElement('div');
+                    const statusClass = globalProduct.status === 'ativa' ? 'product-status-ativa' : 'product-status-prospecção';
+                    optionDiv.className = `product-option ${statusClass}`;
+                    optionDiv.textContent = `${globalProduct.name} (R$ ${globalProduct.price.toFixed(2)}/Kg)`;
+                    optionDiv.onclick = () => {
+                        document.getElementById('product-selection-modal').classList.add('hidden');
+                        client.products.push({
+                            productId: globalProduct.id,
+                            name: globalProduct.name,
+                            price: globalProduct.price,
+                            volumes: Array(12).fill(0)
+                        });
+                        generateClientSalesTables();
+                        updateProjections();
+                    };
+                    productOptionsContainer.appendChild(optionDiv);
+                }
+            }
+            if (!productsAvailable) {
+                productOptionsContainer.innerHTML = '<p class="p-4 text-center text-gray-500">Todos os produtos da Projeção Geral já foram adicionados a este cliente.</p>';
+            }
+            document.getElementById('product-selection-modal').classList.remove('hidden');
+        }
+        function removeProductFromClient(clientId, productId) {
+            const client = clientSalesData.find(c => c.clientId === clientId);
+            if (client) {
+                client.products = client.products.filter(p => p.productId !== productId);
+                generateClientSalesTables();
+                updateProjections();
+            }
+        }
+        function showClientStatusModal() {
+            document.getElementById('client-status-modal').classList.remove('hidden');
+        }
+        function finalizeAddClient(status) {
+            document.getElementById('client-status-modal').classList.add('hidden');
+            const newClient = {
+                clientId: `c${nextClientId++}`,
+                clientName: `Novo Cliente ${nextClientId} (${status === 'ativa' ? 'ATIVO' : 'PROSPECÇÃO'})`,
+                status: status,
+                products: []
+            };
+            clientSalesData.push(newClient);
+            generateClientSalesTables();
+            updateProjections();
+        }
+        function removeClient(clientId) {
+            clientSalesData = clientSalesData.filter(c => c.clientId !== clientId);
+            generateClientSalesTables();
+            updateProjections();
+        }
+        function updateClientSalesProjections() {
+            const clients = clientSalesData;
+            let totalVolumeRealizadoGlobal = 0;
+            let totalFaturamentoRealizadoGlobal = 0;
+
+            // --- START: Vendas Realizadas (Seção 8) ---
+            const volumeRealizadoAtivoMensal = Array(12).fill(0);
+            const volumeRealizadoProspectadoMensal = Array(12).fill(0); // Vendas em prospecção da Seção 8
+
+            clients.forEach(client => {
+                const nameInput = document.querySelector(`input[data-client-id="${client.clientId}"]:not([data-input-type])`);
+                if (nameInput) { client.clientName = nameInput.value; }
+
+                client.products.forEach(product => {
+                    const priceInput = document.querySelector(`input[data-client-id="${client.clientId}"][data-input-type="client-price"][data-product-id="${product.productId}"]`);
+                    const price = parseFloat(priceInput ? priceInput.value : product.price) || 0;
+                    product.price = price;
+
+                    const globalProduct = PROJECTION_PRODUCTS.find(p => p.id === product.productId);
+                    const isSaleProspecting = client.status === 'prospecção' || (globalProduct && globalProduct.status === 'prospecção');
+
+                    product.volumes.forEach((volume, monthIndex) => {
+                        const volumeInput = document.querySelector(`input[data-client-id="${client.clientId}"][data-input-type="client-volume"][data-product-id="${product.productId}"][data-month-index="${monthIndex}"]`);
+                        const finalVolume = volumeInput ? (parseFloat(volumeInput.value) || 0) : volume;
+                        product.volumes[monthIndex] = finalVolume;
+
+                        if (finalVolume > 0 && price > 0) {
+                            totalVolumeRealizadoGlobal += finalVolume;
+                            totalFaturamentoRealizadoGlobal += finalVolume * price;
+
+                            if (isSaleProspecting) {
+                                volumeRealizadoProspectadoMensal[monthIndex] += finalVolume;
+                            } else {
+                                volumeRealizadoAtivoMensal[monthIndex] += finalVolume;
+                            }
+                        }
+                    });
+                });
+            });
+            const volumeRealizadoTotalMensal = volumeRealizadoAtivoMensal.map((v, i) => v + volumeRealizadoProspectadoMensal[i]);
+            // --- END: Vendas Realizadas (Seção 8) ---
+
+
+            // --- START: Projeções (Seção 7) ---
+            const volumeProjetadoTotalMensal = Array(12).fill(0);
+            PROJECTION_PRODUCTS.forEach(p => {
+                p.volumes.forEach((volume, monthIndex) => {
+                    volumeProjetadoTotalMensal[monthIndex] += volume;
+                });
+            });
+            // --- END: Projeções (Seção 7) ---
+
+
+            // --- START: Atualização de KPIs ---
+            const totalVolumeProjetado = volumeProjetadoTotalMensal.reduce((a, b) => a + b, 0);
+            const realizadoVsProjetado = totalVolumeProjetado > 0 ? (totalVolumeRealizadoGlobal / totalVolumeProjetado) * 100 : 0;
+
+            document.getElementById('realizado-volume-anual').textContent = `${(totalVolumeRealizadoGlobal / 1000).toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} Ton`;
+            document.getElementById('realizado-volume-mensal').textContent = `${(totalVolumeRealizadoGlobal / 12).toLocaleString('pt-BR', { minimumFractionDigits: 0, maximumFractionDigits: 0 })} Kg/mês`;
+            document.getElementById('realizado-faturamento-anual').textContent = formatCurrency(totalFaturamentoRealizadoGlobal);
+            document.getElementById('realizado-faturamento-mensal').textContent = formatCurrency(totalFaturamentoRealizadoGlobal / 12);
+            document.getElementById('realizado-total-empresas').textContent = clients.length.toString();
+            document.getElementById('realizado-vs-projetado').textContent = formatPercent(realizadoVsProjetado);
+            // --- END: Atualização de KPIs ---
+
+            // Chamar a atualização do gráfico com os dados corretos
+            updateComparisonChart(volumeProjetadoTotalMensal, volumeRealizadoTotalMensal, volumeRealizadoProspectadoMensal);
+        }
+
+        function updateComparisonChart(projetado, realizado, prospectado) {
+            if (comparisonChart) {
+                comparisonChart.data.datasets[0].data = projetado;
+                comparisonChart.data.datasets[1].data = realizado;
+                comparisonChart.data.datasets[2].data = prospectado;
+                comparisonChart.update();
+                return;
+            }
+            const ctx = document.getElementById('comparisonChart');
+            if (!ctx) return;
+            comparisonChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: MONTHS,
+                    datasets: [
+                        {
+                            label: 'Volume PROJETADO (Kg)',
+                            data: projetado,
+                            borderColor: chartColors.blue,
+                            backgroundColor: chartColors.blue + '33',
+                            tension: 0.3,
+                            fill: true,
+                            pointRadius: 3
+                        },
+                        {
+                            label: 'Volume REALIZADO (Total) (Kg)',
+                            data: realizado,
+                            borderColor: chartColors.teal,
+                            backgroundColor: chartColors.teal + '33',
+                            tension: 0.3,
+                            fill: true,
+                            pointRadius: 4
+                        },
+                        {
+                            label: 'Vendas em PROSPECÇÃO (Kg)',
+                            data: prospectado,
+                            borderColor: chartColors.amber,
+                            backgroundColor: chartColors.amber + '33',
+                            tension: 0.3,
+                            fill: false, // Don't fill the area for a subset line
+                            pointRadius: 3,
+                            borderDash: [5, 5]
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            title: {
+                                display: true,
+                                text: 'Volume (Kg)',
+                                font: { size: 14, weight: 'bold' }
+                            },
+                            ticks: {
+                                callback: function(value) {
+                                    return value.toLocaleString('pt-BR');
+                                }
+                            }
+                        }
+                    },
+                    plugins: {
+                        legend: { position: 'bottom' },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    let label = context.dataset.label || '';
+                                    if (label) { label += ': '; }
+                                    if (context.parsed.y !== null) {
+                                        label += context.parsed.y.toLocaleString('pt-BR') + ' Kg';
+                                    }
+                                    return label;
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        // --- INICIALIZAÇÃO GERAL (GARANTINDO ORDEM DE CARREGAMENTO) ---
+        document.addEventListener('DOMContentLoaded', () => {
+            loadData();
+            populateClientCounts();
+            generateProjectionTable();
+            updateProjections();
+        });
+
+        // Funções Chart.js (MANTIDAS)
+        const msCtx = document.getElementById('marketShareChart');
+        if (msCtx) {
+            new Chart(msCtx, {
+                type: 'doughnut',
+                data: {
+                    labels: regionalData.regions,
+                    datasets: [{
+                        label: 'Participação (%)',
+                        data: regionalData.marketShare,
+                        backgroundColor: regionColors,
+                        hoverOffset: 4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: { font: { family: 'Inter', } }
+                        },
+                        title: { display: false, },
+                        tooltip: { callbacks: { label: (context) => formatPercent(context.parsed) } }
+                    }
+                }
+            });
+        }
+        const growthCtx = document.getElementById('growthChart');
+        if (growthCtx) {
+            new Chart(growthCtx, {
+                type: 'bar',
+                data: {
+                    labels: regionalData.regions,
+                    datasets: [{
+                        label: 'Crescimento Anual (%)',
+                        data: regionalData.growthRate,
+                        backgroundColor: regionColors,
+                        borderColor: regionColors.map(c => c.replace('100', '200')),
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: { beginAtZero: true, title: { display: true, text: 'Crescimento (%)' }, grid: { color: '#e5e7eb' }, ticks: { callback: formatPercent } },
+                        x: { grid: { display: false } }
+                    },
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: { callbacks: { label: (context) => 'Crescimento: ' + formatPercent(context.parsed.y) } }
+                    }
+                }
+            });
+        }
+        const pcCtx = document.getElementById('profileConsumptionChart');
+        if (pcCtx) {
+            new Chart(pcCtx, {
+                type: 'bar',
+                data: {
+                    labels: regionalData.regions,
+                    datasets: [
+                        { label: 'Infantil', data: regionalData.profileConsumption.infantil, backgroundColor: chartColors.blue, },
+                        { label: 'Geriátrica', data: regionalData.profileConsumption.geriatrica, backgroundColor: chartColors.red, },
+                        { label: 'Pet', data: regionalData.profileConsumption.pet, backgroundColor: chartColors.amber, }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        x: { stacked: true, grid: { display: false } },
+                        y: { stacked: true, beginAtZero: true, max: 100, title: { display: true, text: 'Consumo Relativo por Região (%)' }, ticks: { callback: formatPercent } }
+                    },
+                    plugins: {
+                        legend: { position: 'bottom', labels: { font: { family: 'Inter', } } },
+                        tooltip: { callbacks: { label: (context) => context.dataset.label + ': ' + formatPercent(context.parsed.y) } }
+                    }
+                }
+            });
+        }
+        const clientCCtx = document.getElementById('clientConcentrationChart');
+        if (clientCCtx) {
+            new Chart(clientCCtx, {
+                type: 'bar',
+                data: {
+                    labels: regionalData.regions,
+                    datasets: [{
+                        label: 'Concentração de Ativos (%)',
+                        data: clientConcentration,
+                        backgroundColor: regionColors,
+                        borderColor: regionColors.map(c => c + 'cc'),
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: { beginAtZero: true, title: { display: true, text: 'Concentração (%)' }, grid: { color: '#e5e7eb' }, ticks: { callback: formatPercent } },
+                        x: { grid: { display: false } }
+                    },
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            callbacks: {
+                                label: (context) => {
+                                    const percent = formatPercent(context.parsed.y);
+                                    const count = clientCount[context.dataIndex];
+                                    return `Concentração: ${percent} (${count} Empresas)`;
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+        const map = document.getElementById('brazil-map');
+        const tooltip = document.getElementById('map-tooltip');
+        if (map) {
+            map.querySelectorAll('path').forEach(path => {
+                const info = path.getAttribute('data-info');
+                path.addEventListener('mouseenter', () => {
+                    tooltip.textContent = info || 'Região não mapeada';
+                    tooltip.setAttribute('visibility', 'visible');
+                });
+                path.addEventListener('mouseleave', () => {
+                    tooltip.setAttribute('visibility', 'hidden');
+                });
+            });
+        }
+    </script>
+</body>
+</html>
